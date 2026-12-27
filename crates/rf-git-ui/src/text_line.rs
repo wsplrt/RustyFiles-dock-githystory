@@ -530,7 +530,8 @@ impl gpui::Element for TextLineElement {
         let cursor = input.cursor_offset();
         let style = window.text_style();
 
-        let (display_text, text_color) = if content.is_empty() {
+        let is_empty = content.is_empty();
+        let (display_text, text_color) = if is_empty {
             (input.placeholder.clone(), style.color.opacity(0.45))
         } else {
             (content, style.color)
@@ -544,7 +545,7 @@ impl gpui::Element for TextLineElement {
             underline: None,
             strikethrough: None,
         };
-        let runs = if content.is_empty() {
+        let runs = if is_empty {
             vec![run]
         } else if let Some(marked_range) = input.marked_range.as_ref() {
             vec![
