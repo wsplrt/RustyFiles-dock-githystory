@@ -1,0 +1,28 @@
+[package]
+name = "rf-git-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "rf-git-dock: glass companion button next to the Rusty Files dock with a GitHub/local-git popover (Hyperglass)"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "rf-git-dock"
+path = "src/main.rs"
+
+[dependencies]
+rf-git-core.workspace = true
+rf-git-glass.workspace = true
+rf-git-ui = { path = "../rf-git-ui" }
+gpui.workspace = true
+gpui_platform.workspace = true
+anyhow.workspace = true
+log.workspace = true
+env_logger.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+raw-window-handle.workspace = true

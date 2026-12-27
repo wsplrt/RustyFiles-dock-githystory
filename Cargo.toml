@@ -1,0 +1,96 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/rf-git-core",
+    "crates/rf-git-glass",
+    "crates/rf-git-ui",
+    "crates/rf-git-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Как в Rusty Files: форк rf-gpui требует свежий компилятор (std::mem::DropGuard).
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+rf-git-core = { path = "crates/rf-git-core" }
+rf-git-glass = { path = "crates/rf-git-glass" }
+rf-git-ui = { path = "crates/rf-git-ui" }
+
+# Every GPUI crate comes from rf-gpui, patched in below (same as in Rusty Files).
+gpui = { version = "=0.3.0", default-features = false }
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["image", "wayland", "x11"] }
+
+anyhow = "1"
+thiserror = "2"
+log = "0.4"
+env_logger = "0.11"
+parking_lot = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+crossbeam-channel = "0.5"
+dirs = "6"
+raw-window-handle = "0.6"
+# (3.5 only: ureq 3.6 makes rustls use aws-lc-rs, a C library built with cmake, which the ARM64 build cannot assume — same reason as in Rusty Files)
+ureq = { version = "~3.5", features = ["socks-proxy", "win-system-proxy", "platform-verifier"] }
+
+windows = { version = "0.62", features = [
+    "Foundation",
+    "Graphics_Capture",
+    "Graphics_DirectX",
+    "Graphics_DirectX_Direct3D11",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Credentials",
+    "Win32_System_Threading",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Direct3D11",
+    "Win32_System_WinRT_Graphics_Capture",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.62"
+windows-collections = "0.3"
+
+# Быстрые итерации на оптимизированных билдах (как в Rusty Files):
+#   cargo build --profile fast   →   target/fast/rf-git-dock.exe
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+
+[patch.crates-io]
+# rf-gpui: форк официального GPUI из Rusty Files (github.com/gelenmedya/rf-gpui), ревизия та же.
+gpui_derive_refineable = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui-macros = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform_apple = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform_ios = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform_linux = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform_macos = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform_web = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_platform_windows = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_renderer_d3d11 = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_renderer_metal = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_renderer_wgpu = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_scheduler = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_shared_string = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_util = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_http_client = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_refineable = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+gpui_sum_tree = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }
+# accesskit_windows 0.35.3 that does not panic when a window is gone (same patch as in Rusty Files)
+accesskit_windows = { git = "https://github.com/gelenmedya/rf-gpui", rev = "99997d0a547bdcf5295c26cd5b29f4f0e21166e0" }

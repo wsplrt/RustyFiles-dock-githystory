@@ -1,0 +1,12 @@
+[package]
+name = "rf-git-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Hyperglass design system and GPUI components for rf-git-dock (glass panels, rows, buttons, text line)"
+
+[dependencies]
+gpui.workspace = true
+unicode-segmentation = "1"
