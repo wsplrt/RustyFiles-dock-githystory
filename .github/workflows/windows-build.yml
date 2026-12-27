@@ -32,12 +32,22 @@ jobs:
           shared-key: test
       - name: Lockfile (generated on the first runs, then committed and used with --locked)
         run: if (-not (Test-Path Cargo.lock)) { cargo generate-lockfile }
-      - run: cargo test -p rf-git-core -p rf-git-glass --locked
-      - name: Keep the generated lockfile as an artifact until it is committed
+      - name: Test (rf-git-core, rf-git-glass)
+        shell: pwsh
+        run: |
+          cargo test -p rf-git-core -p rf-git-glass --locked 2>&1 | Tee-Object -FilePath cargo-test.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content cargo-test.log | Where-Object { $_ -match 'error(\[|:)|^failures:|expected|mismatched|no method|not found|cannot' } | Select-Object -First 60 | ForEach-Object { Write-Output "::error::cargo-test: $_" }
+            exit $LASTEXITCODE
+          }
+      - name: Keep the generated lockfile and the test log as artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cargo-lock
-          path: Cargo.lock
+          path: |
+            Cargo.lock
+            cargo-test.log
           if-no-files-found: ignore
 
   build:
@@ -67,7 +77,21 @@ jobs:
           shared-key: build-${{ matrix.arch }}
       - name: Lockfile (generated on the first runs, then committed and used with --locked)
         run: if (-not (Test-Path Cargo.lock)) { cargo generate-lockfile }
-      - run: cargo build --profile fast ${{ matrix.target-args }} --locked -p rf-git-app
+      - name: Build (profile fast)
+        shell: pwsh
+        run: |
+          cargo build --profile fast ${{ matrix.target-args }} --locked -p rf-git-app 2>&1 | Tee-Object -FilePath cargo-build-${{ matrix.arch }}.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content cargo-build-${{ matrix.arch }}.log | Where-Object { $_ -match 'error(\[|:)|expected|mismatched|no method|not found|cannot' } | Select-Object -First 80 | ForEach-Object { Write-Output "::error::cargo-build: $_" }
+            exit $LASTEXITCODE
+          }
+      - name: Build log (kept on failure, for the errors above)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-build-${{ matrix.arch }}-log
+          path: cargo-build-${{ matrix.arch }}.log
+          if-no-files-found: ignore
       - name: Pack the add-on zip and its list-entry fragment
         shell: pwsh
         run: ./package.ps1 -SkipBuild -Arch ${{ matrix.arch }} -Repo ${{ github.repository }}
