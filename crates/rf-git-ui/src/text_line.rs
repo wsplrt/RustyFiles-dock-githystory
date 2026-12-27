@@ -564,7 +564,7 @@ impl gpui::Element for TextLineElement {
         };
 
         let font_size = style.font_size.to_pixels(window.rem_size());
-        let line = window.text_system().shape_line(display_text, font_size, &runs, None);
+        let line = window.text_system().shape_line(display_text.into(), font_size, &runs, None);
 
         let cursor_pos = line.x_for_index(cursor);
         let (selection, cursor_quad) = if selected_range.is_empty() {
