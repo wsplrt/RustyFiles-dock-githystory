@@ -131,7 +131,7 @@ impl LocalGit {
 
     /// Является ли папка git-репозиторием (спрашиваем сам git: `rev-parse --git-dir`).
     pub fn is_repository(root: &Path) -> bool {
-        run_git_raw(root, &["rev-parse", "--git-dir"]).is_ok()
+        run_git_raw(root, &["rev-parse", "--git-dir"]).is_ok_and(|output| output.status.success())
     }
 
     /// `git status --porcelain=v2 -b -z` в сырых байтах (NUL-разделитель).
@@ -197,7 +197,12 @@ impl LocalGit {
     }
 
     fn run_output(&self, args: &[&str]) -> Result<std::process::Output> {
-        run_git_output(&self.root, args).map_err(|e| git_command_error(args, &e))
+        let output = run_git_output(&self.root, args)?;
+        if output.status.success() {
+            Ok(output)
+        } else {
+            Err(git_command_error(args, &output))
+        }
     }
 
     fn run_text(&self, args: &[&str]) -> Result<String> {

@@ -37,11 +37,13 @@ jobs:
         run: |
           cargo test -p rf-git-core -p rf-git-glass --locked 2>&1 | Tee-Object -FilePath cargo-test.log
           if ($LASTEXITCODE -ne 0) {
+            # One annotation per error block (lines joined with %0A): check runs cap annotation count.
             $lines = Get-Content cargo-test.log
             for ($i = 0; $i -lt $lines.Count; $i++) {
               if ($lines[$i] -match '^error(\[|:)' -or $lines[$i] -match '^(failures:|test result: FAILED)') {
-                $end = [Math]::Min($i + 16, $lines.Count - 1)
-                for ($j = $i; $j -le $end; $j++) { Write-Output "::error::cargo-test: $($lines[$j])" }
+                $end = [Math]::Min($i + 18, $lines.Count - 1)
+                $block = (($lines[$i..$end] | ForEach-Object { $_ -replace '%', '%25' }) -join '%0A')
+                Write-Output "::error title=cargo-test::$block"
               }
             }
             exit $LASTEXITCODE
@@ -88,11 +90,13 @@ jobs:
         run: |
           cargo build --profile fast ${{ matrix.target-args }} --locked -p rf-git-app 2>&1 | Tee-Object -FilePath cargo-build-${{ matrix.arch }}.log
           if ($LASTEXITCODE -ne 0) {
+            # One annotation per error block (lines joined with %0A): check runs cap annotation count.
             $lines = Get-Content cargo-build-${{ matrix.arch }}.log
             for ($i = 0; $i -lt $lines.Count; $i++) {
               if ($lines[$i] -match '^error(\[|:)') {
-                $end = [Math]::Min($i + 16, $lines.Count - 1)
-                for ($j = $i; $j -le $end; $j++) { Write-Output "::error::cargo-build: $($lines[$j])" }
+                $end = [Math]::Min($i + 18, $lines.Count - 1)
+                $block = (($lines[$i..$end] | ForEach-Object { $_ -replace '%', '%25' }) -join '%0A')
+                Write-Output "::error title=cargo-build::$block"
               }
             }
             exit $LASTEXITCODE
