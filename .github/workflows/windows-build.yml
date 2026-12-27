@@ -1,0 +1,126 @@
+# Every push is tested. A tag vX.Y.Z is also built, packed per processor and published as a
+# release: the zips below are exactly the files a rustyfiles add-on list entry points at
+# (docs/addons.md in gelenmedya/rustyfiles), made by this workflow from the tag, never by hand.
+name: windows-build
+
+on:
+  push:
+    branches: [main, "arena/**"]
+    tags: ["v*.*.*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        # the "stable" branch, pinned to its commit (same pin as rustyfiles)
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+      - name: Cache (registry + target)
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: test
+      - name: Lockfile (generated on the first runs, then committed and used with --locked)
+        run: if (-not (Test-Path Cargo.lock)) { cargo generate-lockfile }
+      - run: cargo test -p rf-git-core -p rf-git-glass --locked
+      - name: Keep the generated lockfile as an artifact until it is committed
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          if-no-files-found: ignore
+
+  build:
+    name: build (${{ matrix.arch }})
+    needs: test
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            rust-target: x86_64-pc-windows-msvc
+            target-args: ""
+          - arch: arm64
+            rust-target: aarch64-pc-windows-msvc
+            target-args: --target aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust-target }}
+      - name: Cache (registry + target)
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          shared-key: build-${{ matrix.arch }}
+      - name: Lockfile (generated on the first runs, then committed and used with --locked)
+        run: if (-not (Test-Path Cargo.lock)) { cargo generate-lockfile }
+      - run: cargo build --profile fast ${{ matrix.target-args }} --locked -p rf-git-app
+      - name: Pack the add-on zip and its list-entry fragment
+        shell: pwsh
+        run: ./package.ps1 -SkipBuild -Arch ${{ matrix.arch }} -Repo ${{ github.repository }}
+      - name: Upload the zip, the entry fragment and the icon
+        uses: actions/upload-artifact@v4
+        with:
+          name: rf-git-dock-${{ matrix.arch }}
+          path: |
+            dist/rf-git-dock-*-${{ matrix.arch }}.zip
+            dist/addons-entry-${{ matrix.arch }}.json
+            dist/rf-git-dock-256.png
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: release (${{ github.ref_name }})
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version in Cargo.toml
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "the tag $env:GITHUB_REF_NAME is not v$v" }
+      - name: The built zips and entry fragments
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Merge the per-arch entry fragments into addons-entry.json
+        shell: pwsh
+        run: |
+          $x64 = Get-Content (Get-ChildItem -Recurse dist -Filter 'addons-entry-x64.json' | Select-Object -First 1).FullName -Raw | ConvertFrom-Json
+          $arm64 = Get-Content (Get-ChildItem -Recurse dist -Filter 'addons-entry-arm64.json' | Select-Object -First 1).FullName -Raw | ConvertFrom-Json
+          $entry = [ordered]@{}
+          foreach ($p in $x64.PSObject.Properties) {
+            if ($p.Name -ne 'files') { $entry[$p.Name] = $p.Value }
+          }
+          $entry['files'] = [ordered]@{ x64 = $x64.files.x64; arm64 = $arm64.files.arm64 }
+          [IO.File]::WriteAllText("$PWD\dist\addons-entry.json", ($entry | ConvertTo-Json -Depth 6))
+          Get-Content "$PWD\dist\addons-entry.json"
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: RF Git Dock ${{ github.ref_name }}
+          body: |
+            Built by this repository's `windows-build` workflow from `${{ github.ref_name }}` (${{ github.sha }}) — never uploaded by hand.
+
+            For rustyfiles' add-on list, `addons-entry.json` is ready to paste at the end of `addons.json` in gelenmedya/rustyfiles (see `docs/ADDON.md`); each zip's SHA-256 and size in it match the assets here, and it is also printed in the list PR.
+            The zips hold `rf-git-dock.exe` at the top plus README.md and LICENSE, one per processor (x64, arm64).
+          files: |
+            dist/**/rf-git-dock-*.zip
+            dist/addons-entry.json
+            dist/rf-git-dock-x64/rf-git-dock-256.png

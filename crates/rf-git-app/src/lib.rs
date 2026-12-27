@@ -8,7 +8,9 @@
 
 pub mod assets;
 pub mod button_view;
+pub mod instance;
 pub mod lib_util;
+pub mod look;
 pub mod popover_view;
 pub mod state;
 pub mod worker;
@@ -43,9 +45,65 @@ fn initial_button_bounds(config: &AppConfig, cx: &App) -> Bounds<gpui::Pixels> {
     Bounds::centered(None, button_size, cx)
 }
 
+/// Аргументы запуска: Rusty Files стартует дополнение с `--theme <...>` и `--lang <...>`,
+/// а перед Remove — с единственным аргументом `uninstall` из списка дополнений (`--uninstall`).
+/// Неизвестные аргументы принимаем тихо: будущий Rusty Files может передать ещё.
+struct LaunchArgs {
+    theme: Option<String>,
+    uninstall: bool,
+}
+
+fn parse_args() -> LaunchArgs {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut parsed = LaunchArgs { theme: None, uninstall: false };
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--uninstall" => parsed.uninstall = true,
+            "--theme" => {
+                parsed.theme = args.get(i + 1).cloned();
+                i += 1;
+            }
+            "--lang" => {
+                // Язык интерфейса приложения пока русский; аргумент принимаем и пропускаем дальше.
+                i += 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    parsed
+}
+
 /// Точка входа приложения (bin вызывает её из main).
 pub fn main() {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).try_init();
+
+    let launch = parse_args();
+    look::set_theme_arg(launch.theme);
+    look::reload_if_changed();
+    if launch.uninstall {
+        // Remove в Rusty Files уже завершает копии из папки дополнения;
+        // здесь убираем то, что живёт вне её: токен и автозапуск (см. instance).
+        instance::uninstall_cleanup();
+        return;
+    }
+
+    // Один экземпляр: второй запуск (Open в настройках Rusty Files, ярлык) только
+    // просит первую копию показать/скрыть поповер и завершается.
+    let _instance_guard = match instance::acquire() {
+        Ok(Some(guard)) => Some(guard),
+        Ok(None) => {
+            instance::signal_toggle();
+            log::info!("rf-git-dock: копия уже запущена, попросили показать поповер");
+            return;
+        }
+        Err(e) => {
+            log::warn!("rf-git-dock: не удалось занять единственный экземпляр ({e}); продолжаем как есть");
+            None
+        }
+    };
+    instance::start_listeners();
 
     let config = match AppConfig::load() {
         Ok(config) => config,
@@ -85,6 +143,9 @@ pub fn main() {
         .detach();
 
         let config_snapshot = config.read().clone();
+        // Материал окна: собственная настройка приложения поверх look.json Rusty Files
+        // (пока она дефолтная, следуем материалу дока; см. look::effective_backdrop).
+        let backdrop_pref = look::effective_backdrop(config_snapshot.backdrop);
         let bounds = initial_button_bounds(&config_snapshot, cx);
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -95,7 +156,7 @@ pub fn main() {
             is_movable: false,
             is_resizable: false,
             is_minimizable: false,
-            window_background: gpui_background(config_snapshot.backdrop),
+            window_background: gpui_background(backdrop_pref),
             window_min_size: Some(size(px(44.0), px(44.0))),
             inactive_frame_interval: None,
             ..Default::default()
@@ -113,7 +174,7 @@ pub fn main() {
                     let dark = handle.update(cx, |_, window, _| is_dark(window.appearance())).unwrap_or(true);
                     let _ = rf_git_glass::apply_backdrop(
                         hwnd,
-                        GlassOptions { backdrop: glass_backdrop(config_snapshot.backdrop), dark, rounded_corners: true },
+                        GlassOptions { backdrop: glass_backdrop(backdrop_pref), dark, rounded_corners: true },
                     );
                 }
             }

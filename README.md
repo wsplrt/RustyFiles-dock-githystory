@@ -69,6 +69,25 @@ cargo build --profile fast          # → target\fast\rf-git-dock.exe
 Тесты чистой логики (парсер `git status`, JSON GitHub/Device Flow, конфиг, геометрия
 поповера, тема) — `cargo test -p rf-git-core -p rf-git-glass -p rf-git-ui`.
 
+## Дополнение Rusty Files (Settings › Add-ons)
+
+`rf-git-dock` — дополнение в официальном смысле Rusty Files (своя программа в своей папке,
+список `addons.json` в репозитории rustyfiles, установка/удаление из настроек — см.
+[`docs/ADDON.md`](docs/ADDON.md) про подтверждённый контракт и [`package.ps1`](package.ps1)
+про упаковку zip). Коротко:
+
+- Open из настроек запускает программу с `--theme`/`--lang` и env `RUSTYFILES_LOOK`;
+  приложение следует `look.json` (тема, акцент, шрифт, цвета, материал) и перечитывает его при смене.
+- Повторный Open при запущенной копии показывает/скрывает поповер (один экземпляр).
+- Remove зовёт `--uninstall`: копия завершается, токен GitHub удаляется из Credential Manager;
+  настройки в `%APPDATA%\rf-git-dock` остаются.
+- До листинга в общем списке карточку можно увидеть в тестовой копии Rusty Files через
+  `RUSTYFILES_ADDONS_MANIFEST=dist\addons.local.json` (генерируется `.\package.ps1` без `-Repo`),
+  установка вручную — `.\tools\install-local.ps1`.
+- Windows CI (`.github/workflows/windows-build.yml`) на каждом пуше тестирует и собирает
+  `fast`-бинарник x64/arm64; по тегу `vX.Y.Z` публикует GitHub Release с zip-ами дополнения
+  и готовым `addons-entry.json` для PR в список rustyfiles.
+
 ## Пользование
 
 1. Кнопка появляется у правого нижнего края главного монитора. Перетащите её к краю

@@ -28,6 +28,7 @@ pub fn gpui_background(preference: BackdropPreference) -> WindowBackgroundAppear
     match preference {
         BackdropPreference::Acrylic => WindowBackgroundAppearance::Blurred,
         BackdropPreference::Mica => WindowBackgroundAppearance::MicaBackdrop,
+        BackdropPreference::MicaAlt => WindowBackgroundAppearance::MicaAltBackdrop,
         BackdropPreference::Solid => WindowBackgroundAppearance::Opaque,
     }
 }
@@ -37,6 +38,7 @@ pub fn glass_backdrop(preference: BackdropPreference) -> rf_git_glass::Backdrop 
     match preference {
         BackdropPreference::Acrylic => rf_git_glass::Backdrop::Acrylic,
         BackdropPreference::Mica => rf_git_glass::Backdrop::Mica,
+        BackdropPreference::MicaAlt => rf_git_glass::Backdrop::MicaAlt,
         BackdropPreference::Solid => rf_git_glass::Backdrop::Solid,
     }
 }

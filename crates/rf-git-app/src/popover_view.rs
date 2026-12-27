@@ -265,6 +265,7 @@ impl PopoverView {
             let mut config = self.config.write();
             config.backdrop = preference;
         }
+        window.set_background_appearance(crate::lib_util::gpui_background(preference));
         let _ = rf_git_glass::apply_backdrop(
             self.hwnd,
             GlassOptions { backdrop: glass_backdrop(preference), dark: is_dark(window.appearance()), rounded_corners: true },
@@ -892,6 +893,9 @@ impl PopoverView {
             .child(segment("bd-mica", theme, "Mica", config.backdrop == BackdropPreference::Mica).on_click(cx.listener(|this, _ev, window, cx| {
                 this.set_backdrop(BackdropPreference::Mica, window, cx);
             })))
+            .child(segment("bd-mica-alt", theme, "Mica Alt", config.backdrop == BackdropPreference::MicaAlt).on_click(cx.listener(|this, _ev, window, cx| {
+                this.set_backdrop(BackdropPreference::MicaAlt, window, cx);
+            })))
             .child(segment("bd-solid", theme, "Плотное", config.backdrop == BackdropPreference::Solid).on_click(cx.listener(|this, _ev, window, cx| {
                 this.set_backdrop(BackdropPreference::Solid, window, cx);
             })));
@@ -957,7 +961,7 @@ impl PopoverView {
 
 impl Render for PopoverView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = HyperglassTheme::for_appearance(is_dark(window.appearance()));
+        let theme = crate::look::themed(is_dark(window.appearance()));
         let view = self.state.snapshot();
         let config = self.config.read().clone();
 

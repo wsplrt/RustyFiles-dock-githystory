@@ -28,6 +28,8 @@ pub enum BackdropPreference {
     Acrylic,
     /// Mica (Windows 11). На Windows 10 откатывается к акрилу/сплошному.
     Mica,
+    /// Mica Alt (Windows 11); нужен, чтобы следовать материалу Rusty Files из `look.json`.
+    MicaAlt,
     /// Сплошная подложка без системного блюра (максимальная надёжность).
     Solid,
 }

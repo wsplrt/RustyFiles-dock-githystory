@@ -46,12 +46,30 @@ impl CompanionButtonView {
     /// Создаёт кнопку и запускает поллинг версии состояния для перерисовки точки.
     pub fn new(state: Arc<SharedState>, config: Arc<RwLock<AppConfig>>, cmd_tx: Sender<Command>, cx: &mut Context<Self>) -> Self {
         let poll = cx.spawn(async move |this, cx| {
+            let mut tick: u64 = 0;
             loop {
                 cx.background_executor().timer(Duration::from_millis(200)).await;
+                tick += 1;
                 let alive = this.update(cx, |view, cx| {
+                    // --uninstall попросил завершиться (Remove в Rusty Files).
+                    if crate::instance::exit_requested() {
+                        cx.quit();
+                        return;
+                    }
                     let version = view.state.version();
-                    if version != view.last_version {
+                    let mut changed = version != view.last_version;
+                    if changed {
                         view.last_version = version;
+                    }
+                    // Вторая копия (Open) просит показать поповер: render заберёт флаг.
+                    if crate::instance::PENDING_TOGGLE.load(std::sync::atomic::Ordering::SeqCst) {
+                        changed = true;
+                    }
+                    // Rusty Files переписал look.json — новая тема/материал уже в crate::look.
+                    if tick % 10 == 0 && crate::look::reload_if_changed() {
+                        changed = true;
+                    }
+                    if changed {
                         cx.notify();
                     }
                 });
@@ -89,7 +107,8 @@ impl CompanionButtonView {
 
     fn open_popover(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let frame = window_frame(window);
-        let preference = self.config.read().backdrop;
+        // Собственная настройка поверх материала Rusty Files из look.json.
+        let preference = crate::look::effective_backdrop(self.config.read().backdrop);
         let dark = is_dark(window.appearance());
         let button_hwnd = hwnd_of(window);
         // Backdrop могли сменить в поповере — применим к кнопке сразу, не со следующего запуска.
@@ -218,7 +237,14 @@ fn dot_element(color: gpui::Hsla, pulse: bool) -> gpui::AnyElement {
 
 impl Render for CompanionButtonView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = HyperglassTheme::for_appearance(is_dark(window.appearance()));
+        // Вторая копия попросила поповер: открываем/закрываем в конце цикла эффектов,
+        // не посреди рендера.
+        if crate::instance::take_pending_toggle() {
+            cx.defer_in(window, |view, window, cx| view.toggle_popover(window, cx));
+        }
+        // Материал окна мог смениться в look.json (или в настройках приложения).
+        window.set_background_appearance(gpui_background(crate::look::effective_backdrop(self.config.read().backdrop)));
+        let theme = crate::look::themed(is_dark(window.appearance()));
         let dot_status = {
             let config = self.config.read();
             self.state.dot_status(&config)
