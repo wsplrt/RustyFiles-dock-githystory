@@ -123,7 +123,7 @@ mod windows_impl {
     use windows::Win32::Security::Credentials::{
         CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW, CredWriteW,
     };
-    use windows::core::PCWSTR;
+    use windows::core::{PCWSTR, PWSTR};
 
     /// HRESULT от ERROR_NOT_FOUND (1168): записи ещё нет — это не ошибка для load/delete.
     const HRESULT_NOT_FOUND: i32 = 0x8007_04BAu32 as i32;
@@ -140,7 +140,7 @@ mod windows_impl {
         fn load(&self) -> Result<Option<String>> {
             let target = wide(CREDENTIAL_TARGET);
             let mut credential: *mut CREDENTIALW = std::ptr::null_mut();
-            match unsafe { CredReadW(PCWSTR(target.as_ptr()), CRED_TYPE_GENERIC, 0, &mut credential) } {
+            match unsafe { CredReadW(PCWSTR(target.as_ptr()), CRED_TYPE_GENERIC, Some(0), &mut credential) } {
                 Ok(()) => {}
                 Err(e) if is_not_found(&e) => return Ok(None),
                 Err(e) => return Err(Error::CredentialStore(format!("CredReadW: {e}"))),
@@ -173,12 +173,12 @@ mod windows_impl {
             let mut blob = token.as_bytes().to_vec();
             let mut credential: CREDENTIALW = unsafe { std::mem::zeroed() };
             credential.Type = CRED_TYPE_GENERIC;
-            credential.TargetName = PCWSTR(target.as_ptr());
-            credential.UserName = PCWSTR(user.as_ptr());
+            credential.TargetName = PWSTR(target.as_ptr().cast_mut());
+            credential.UserName = PWSTR(user.as_ptr().cast_mut());
             credential.CredentialBlobSize = blob.len() as u32;
             credential.CredentialBlob = blob.as_mut_ptr();
             credential.Persist = CRED_PERSIST_LOCAL_MACHINE;
-            unsafe { CredWriteW(&credential, 0) }
+            unsafe { CredWriteW(&credential, Some(0)) }
                 .map_err(|e| Error::CredentialStore(format!("CredWriteW: {e}")))?;
             // blob/target/user живут до конца вызова — CredWriteW копирует их синхронно.
             let _ = &mut blob;
@@ -187,7 +187,7 @@ mod windows_impl {
 
         fn delete(&self) -> Result<()> {
             let target = wide(CREDENTIAL_TARGET);
-            match unsafe { CredDeleteW(PCWSTR(target.as_ptr()), CRED_TYPE_GENERIC, 0) } {
+            match unsafe { CredDeleteW(PCWSTR(target.as_ptr()), CRED_TYPE_GENERIC, Some(0)) } {
                 Ok(()) => Ok(()),
                 Err(e) if is_not_found(&e) => Ok(()),
                 Err(e) => Err(Error::CredentialStore(format!("CredDeleteW: {e}"))),

@@ -288,7 +288,7 @@ pub fn parse_status_text(text: &str) -> GitStatus {
         if line.starts_with("2 ") {
             // Поле пути — после 9-го пробела; внутри может быть "a -> b".
             if let Some((head, new_path, orig_path)) = split_rename_path(line) {
-                apply_record(&mut status, head, Some(&orig_path));
+                apply_record(&mut status, &head, Some(&orig_path));
                 let _ = new_path;
                 continue;
             }
