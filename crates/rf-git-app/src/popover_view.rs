@@ -961,6 +961,7 @@ impl PopoverView {
 
 impl Render for PopoverView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::look::apply_text_percent(window);
         let theme = crate::look::themed(is_dark(window.appearance()));
         let view = self.state.snapshot();
         let config = self.config.read().clone();

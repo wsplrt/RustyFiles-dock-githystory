@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::time::SystemTime;
 
-use gpui::{Hsla, Rgba};
+use gpui::{Hsla, Rgba, Window, px};
 use parking_lot::RwLock;
 use rf_git_core::config::BackdropPreference;
 use rf_git_ui::theme::HyperglassTheme;
@@ -136,6 +136,13 @@ pub fn effective_backdrop(config_preference: BackdropPreference) -> BackdropPref
         return config_preference;
     }
     current().and_then(|look| look.material()).unwrap_or(config_preference)
+}
+
+/// Применить размер текста из `look.json` (`text_percent`, дефолт GPUI — rem 16px):
+/// масштабируются все rem-размеры текста окна. Вызывать в render обоих окон.
+pub fn apply_text_percent(window: &mut Window) {
+    let percent = current().and_then(|look| look.text_percent).filter(|p| *p > 0).unwrap_or(100);
+    window.set_rem_size(px(16.0 * f32::from(percent.clamp(50, 200)) / 100.0));
 }
 
 /// Тема окна с учётом `look.json`: тёмная/светлая база, акцент, шрифт и ключевые цвета.

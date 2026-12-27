@@ -244,6 +244,7 @@ impl Render for CompanionButtonView {
         }
         // Материал окна мог смениться в look.json (или в настройках приложения).
         window.set_background_appearance(gpui_background(crate::look::effective_backdrop(self.config.read().backdrop)));
+        crate::look::apply_text_percent(window);
         let theme = crate::look::themed(is_dark(window.appearance()));
         let dot_status = {
             let config = self.config.read();

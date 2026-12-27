@@ -4306,7 +4306,7 @@ dependencies = [
 
 [[package]]
 name = "rf-git-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "crossbeam-channel",
@@ -4327,7 +4327,7 @@ dependencies = [
 
 [[package]]
 name = "rf-git-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dirs",
  "parking_lot 0.12.5",
@@ -4342,7 +4342,7 @@ dependencies = [
 
 [[package]]
 name = "rf-git-glass"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "windows",
  "windows-core",
@@ -4350,7 +4350,7 @@ dependencies = [
 
 [[package]]
 name = "rf-git-ui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gpui",
  "unicode-segmentation",
