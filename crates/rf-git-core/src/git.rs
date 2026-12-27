@@ -304,7 +304,6 @@ fn split_rename_path(line: &str) -> Option<(String, String, String)> {
     let _prefix: Vec<&str> = parts.by_ref().take(9).collect();
     let path_field = parts.next()?;
     let (new_path, orig_path) = path_field.rsplit_once(" -> ")?;
-    let head = format!("2 {}", line[2..].splitn(9, ' ').collect::<Vec<_>>()[..8].join(" "));
     // Собираем запись вида «2 XY sub mH mI mW hH hI score newPath» — apply_record
     // отрежет путь сам через splitn(10).
     let fields: Vec<&str> = line[2..].splitn(9, ' ').collect();

@@ -178,7 +178,7 @@ mod windows_impl {
             credential.CredentialBlobSize = blob.len() as u32;
             credential.CredentialBlob = blob.as_mut_ptr();
             credential.Persist = CRED_PERSIST_LOCAL_MACHINE;
-            unsafe { CredWriteW(&credential, Some(0)) }
+            unsafe { CredWriteW(&credential, 0) }
                 .map_err(|e| Error::CredentialStore(format!("CredWriteW: {e}")))?;
             // blob/target/user живут до конца вызова — CredWriteW копирует их синхронно.
             let _ = &mut blob;
