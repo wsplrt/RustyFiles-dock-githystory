@@ -37,7 +37,13 @@ jobs:
         run: |
           cargo test -p rf-git-core -p rf-git-glass --locked 2>&1 | Tee-Object -FilePath cargo-test.log
           if ($LASTEXITCODE -ne 0) {
-            Get-Content cargo-test.log | Where-Object { $_ -match 'error(\[|:)|^failures:|expected|mismatched|no method|not found|cannot' } | Select-Object -First 60 | ForEach-Object { Write-Output "::error::cargo-test: $_" }
+            $lines = Get-Content cargo-test.log
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '^error(\[|:)' -or $lines[$i] -match '^(failures:|test result: FAILED)') {
+                $end = [Math]::Min($i + 16, $lines.Count - 1)
+                for ($j = $i; $j -le $end; $j++) { Write-Output "::error::cargo-test: $($lines[$j])" }
+              }
+            }
             exit $LASTEXITCODE
           }
       - name: Keep the generated lockfile and the test log as artifacts
@@ -82,7 +88,13 @@ jobs:
         run: |
           cargo build --profile fast ${{ matrix.target-args }} --locked -p rf-git-app 2>&1 | Tee-Object -FilePath cargo-build-${{ matrix.arch }}.log
           if ($LASTEXITCODE -ne 0) {
-            Get-Content cargo-build-${{ matrix.arch }}.log | Where-Object { $_ -match 'error(\[|:)|expected|mismatched|no method|not found|cannot' } | Select-Object -First 80 | ForEach-Object { Write-Output "::error::cargo-build: $_" }
+            $lines = Get-Content cargo-build-${{ matrix.arch }}.log
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '^error(\[|:)') {
+                $end = [Math]::Min($i + 16, $lines.Count - 1)
+                for ($j = $i; $j -le $end; $j++) { Write-Output "::error::cargo-build: $($lines[$j])" }
+              }
+            }
             exit $LASTEXITCODE
           }
       - name: Build log (kept on failure, for the errors above)
