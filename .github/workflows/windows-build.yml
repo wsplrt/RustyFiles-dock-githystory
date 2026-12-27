@@ -124,6 +124,12 @@ jobs:
       - name: Pack the add-on zip and its list-entry fragment
         shell: pwsh
         run: ./package.ps1 -SkipBuild -Arch ${{ matrix.arch }} -Repo ${{ github.repository }}
+      - name: Show the zip layout (exe must be at the top, see docs/ADDON.md)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Get-ChildItem dist -Filter "rf-git-dock-*-${{ matrix.arch }}.zip" | Select-Object -First 1
+          [IO.Compression.ZipFile]::OpenRead($zip.FullName).Entries | ForEach-Object { Write-Output "::notice title=zip-layout::$($_.FullName) ($($_.Length) bytes)" }
       - name: Upload the zip, the entry fragment and the icon
         uses: actions/upload-artifact@v4
         with:
