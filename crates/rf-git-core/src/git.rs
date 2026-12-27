@@ -440,7 +440,7 @@ mod tests {
 1 M. N... 100644 100644 100644 abc1234 def5678 src/staged.rs
 1 .M N... 100644 100644 100644 abc1234 def5678 src/unstaged.rs
 1 AM N... 000000 100644 100644 0000000 abc1234 src/new file.rs
-1 UU N... 100644 100644 100644 100644 abc1234 def5678 ghi9012 src/conflict.rs
+u UU N... 100644 100644 100644 100644 abc1234 def5678 ghi9012 src/conflict.rs
 ? notes/todo list.md
 ";
 

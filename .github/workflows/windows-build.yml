@@ -40,7 +40,7 @@ jobs:
             # One annotation per error block (lines joined with %0A): check runs cap annotation count.
             $lines = Get-Content cargo-test.log
             for ($i = 0; $i -lt $lines.Count; $i++) {
-              if ($lines[$i] -match '^error(\[|:)' -or $lines[$i] -match '^(failures:|test result: FAILED)') {
+              if ($lines[$i] -match '^error(\[|:)' -or $lines[$i] -match '^(failures:|test result: FAILED)' -or $lines[$i] -match 'panicked at') {
                 $end = [Math]::Min($i + 18, $lines.Count - 1)
                 $block = (($lines[$i..$end] | ForEach-Object { $_ -replace '%', '%25' }) -join '%0A')
                 Write-Output "::error title=cargo-test::$block"
