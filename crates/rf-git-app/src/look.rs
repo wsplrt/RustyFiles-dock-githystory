@@ -106,8 +106,8 @@ pub fn current() -> Option<LookFile> {
 
 /// Тёмная ли тема по файлу/аргументу; `None` — решать по окну.
 fn dark_override(look: Option<&LookFile>) -> Option<bool> {
-    let from_file = look.and_then(|l| l.theme.as_deref()).or_else(|| THEME_ARG.read().as_deref());
-    match from_file {
+    let from_file: Option<String> = look.and_then(|l| l.theme.clone()).or_else(|| THEME_ARG.read().clone());
+    match from_file.as_deref() {
         Some("light") => Some(false),
         Some("dark") | Some("black") => Some(true),
         _ => None,

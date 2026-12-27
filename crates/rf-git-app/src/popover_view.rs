@@ -770,7 +770,7 @@ impl PopoverView {
                 let mut row = clickable_row(format!("run-{}", run.id), theme)
                     .on_click(cx.listener(move |_this, _ev, _window, cx| cx.open_url(&url)));
                 row = row
-                    .child(status_dot(theme, ci_color(theme, status), run.is_active(), &pulse_id))
+                    .child(status_dot(theme, ci_color(theme, status), run.is_active(), pulse_id.clone()))
                     .child(trunc(theme, run.name.clone(), theme.text, true));
                 if let Some(branch) = run.head_branch.as_deref() {
                     if !branch.is_empty() {

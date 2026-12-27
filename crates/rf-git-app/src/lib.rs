@@ -19,7 +19,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crossbeam_channel::unbounded;
-use gpui::{App, Bounds, PlatformDisplay as _, WindowBounds, WindowKind, WindowOptions, point, px, size};
+use gpui::{App, AppContext as _, Bounds, WindowBounds, WindowKind, WindowOptions, point, px, size};
 use parking_lot::RwLock;
 use rf_git_core::config::AppConfig;
 use rf_git_glass::GlassOptions;

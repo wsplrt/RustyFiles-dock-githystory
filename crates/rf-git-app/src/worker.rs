@@ -29,6 +29,8 @@ pub enum Command {
     RefreshRepo(String),
     /// Начать вход через OAuth Device Flow (если уже идёт — игнорируется).
     Login,
+    /// Внутренняя: поток логина завершился (успех/отмена/ошибка уже ушли событиями).
+    LoginFinished,
     /// Отменить ожидающий Device Flow.
     CancelLogin,
     /// Выйти (токен удаляется из Credential Manager).

@@ -64,7 +64,7 @@ mod win {
     /// `Ok(Some(_))` — мы первая копия; `Ok(None)` — первая уже работает.
     pub fn acquire() -> Result<Option<InstanceGuard>, String> {
         let handle = unsafe { CreateMutexW(None, false, MUTEX_NAME) }.map_err(|e| e.to_string())?;
-        if GetLastError().0 == ERROR_ALREADY_EXISTS {
+        if unsafe { GetLastError() }.0 == ERROR_ALREADY_EXISTS {
             let _ = unsafe { CloseHandle(handle) };
             return Ok(None);
         }
@@ -125,8 +125,8 @@ mod win {
         loop {
             match unsafe { CreateMutexW(None, false, MUTEX_NAME) } {
                 Ok(handle) => {
-                    let busy = GetLastError().0 == ERROR_ALREADY_EXISTS;
-                    let _ = CloseHandle(handle);
+                    let busy = unsafe { GetLastError() }.0 == ERROR_ALREADY_EXISTS;
+                    let _ = unsafe { CloseHandle(handle) };
                     if !busy {
                         return true;
                     }
