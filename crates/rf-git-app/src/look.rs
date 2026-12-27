@@ -142,7 +142,7 @@ pub fn effective_backdrop(config_preference: BackdropPreference) -> BackdropPref
 /// масштабируются все rem-размеры текста окна. Вызывать в render обоих окон.
 pub fn apply_text_percent(window: &mut Window) {
     let percent = current().and_then(|look| look.text_percent).filter(|p| *p > 0).unwrap_or(100);
-    window.set_rem_size(px(16.0 * f32::from(percent.clamp(50, 200)) / 100.0));
+    window.set_rem_size(px(16.0 * percent.clamp(50, 200) as f32 / 100.0));
 }
 
 /// Тема окна с учётом `look.json`: тёмная/светлая база, акцент, шрифт и ключевые цвета.
